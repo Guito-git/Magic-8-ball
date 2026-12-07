@@ -1,0 +1,132 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#10172b">
+<title>Magic 8 Ball</title>
+<style>
+  :root { color-scheme: dark; --ink:#f7f8ff; --muted:#aab4cf; --cyan:#7de8ff; }
+  * { box-sizing:border-box }
+  body {
+    margin:0; min-height:100svh; display:grid; place-items:center; padding:24px 18px;
+    font-family:system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;
+    color:var(--ink); background:radial-gradient(ellipse at 50% 20%,#263d68 0,#121d37 42%,#080d1b 100%);
+  }
+  main { width:min(100%,430px); text-align:center }
+  .eyebrow { color:var(--cyan); text-transform:uppercase; letter-spacing:.22em; font-size:.72rem; font-weight:800 }
+  h1 { margin:8px 0 4px; font-size:clamp(2rem,9vw,3rem); letter-spacing:-.05em }
+  .hint { margin:0 0 25px; color:var(--muted); font-size:.95rem }
+  .ball-wrap { display:grid; place-items:center; margin:0 auto 25px; width:min(78vw,310px); aspect-ratio:1 }
+  .ball {
+    width:100%; height:100%; border-radius:50%; position:relative; cursor:pointer; user-select:none;
+    background:radial-gradient(circle at 32% 24%,#596477 0,#202938 24%,#080b12 62%,#020307 100%);
+    box-shadow:inset -16px -22px 35px #000b, inset 10px 12px 24px #ffffff20, 0 24px 55px #0009;
+    display:grid; place-items:center; border:1px solid #ffffff20; transition:transform .18s ease;
+    -webkit-tap-highlight-color:transparent;
+  }
+  .ball:before { content:""; position:absolute; width:34%; height:14%; border-radius:50%; top:13%; left:18%; background:#fff; opacity:.07; filter:blur(12px); transform:rotate(-35deg) }
+  .window {
+    width:43%; aspect-ratio:1; border-radius:50%; background:radial-gradient(circle at 50% 35%,#1d3d75,#06122c 72%);
+    border:5px solid #05070c; box-shadow:inset 0 5px 16px #000c,0 0 0 1px #ffffff25;
+    display:grid; place-items:center; padding:14px; position:relative; overflow:hidden;
+  }
+  .answer { font-weight:800; font-size:clamp(.75rem,3.4vw,1rem); line-height:1.15; color:#e7f8ff; text-shadow:0 0 12px #63caff88; opacity:1; transition:opacity .2s }
+  .ball.shake { animation:shake .65s ease-in-out }
+  @keyframes shake {
+    0%,100%{transform:translate(0,0) rotate(0)}
+    15%{transform:translate(-8px,4px) rotate(-5deg)}
+    30%{transform:translate(8px,-5px) rotate(5deg)}
+    45%{transform:translate(-7px,-3px) rotate(-4deg)}
+    60%{transform:translate(7px,4px) rotate(4deg)}
+    75%{transform:translate(-3px,2px) rotate(-2deg)}
+  }
+  button {
+    border:0; border-radius:999px; padding:15px 25px; width:min(100%,280px);
+    color:#071321; background:linear-gradient(135deg,#a4f1ff,#65c9f4);
+    font-size:1rem; font-weight:850; box-shadow:0 8px 25px #55c9f544; cursor:pointer;
+  }
+  button:active { transform:scale(.98) }
+  .secondary { display:block; margin:13px auto 0; width:auto; padding:8px 12px; color:var(--muted); background:transparent; box-shadow:none; font-size:.85rem; font-weight:600 }
+  .foot { color:#74819e; font-size:.75rem; margin-top:23px }
+  @media (prefers-reduced-motion: reduce) { *,*:before,*:after { animation-duration:.01ms!important; transition-duration:.01ms!important } }
+</style>
+</head>
+<body>
+<main>
+  <div class="eyebrow">Ask the universe</div>
+  <h1>Magic 8 Ball</h1>
+  <p class="hint">Think of a question, then give the ball a shake.</p>
+  <div class="ball-wrap">
+    <div class="ball" id="ball" role="button" tabindex="0" aria-label="Shake the Magic 8 Ball">
+      <div class="window"><div class="answer" id="answer">8</div></div>
+    </div>
+  </div>
+  <button id="ask">Shake the ball</button>
+  <button class="secondary" id="motion">Enable shake gesture</button>
+  <p class="foot">Tap the ball or button • Answers are for fun</p>
+</main>
+<script>
+(() => {
+  const answers = [
+    "It is certain", "It is decidedly so", "Without a doubt", "Yes — definitely",
+    "You may rely on it", "As I see it, yes", "Most likely", "Outlook good",
+    "Yes", "Signs point to yes", "Reply hazy, try again", "Ask again later",
+    "Better not tell you now", "Cannot predict now", "Concentrate and ask again",
+    "Don't count on it", "My reply is no", "My sources say no",
+    "Outlook not so good", "Very doubtful"
+  ];
+  const ball = document.getElementById("ball");
+  const answer = document.getElementById("answer");
+  const ask = document.getElementById("ask");
+  let busy = false, lastAnswer = -1, lastShake = 0;
+
+  function shake() {
+    if (busy) return;
+    busy = true;
+    answer.style.opacity = "0";
+    ball.classList.remove("shake");
+    void ball.offsetWidth;
+    ball.classList.add("shake");
+    window.setTimeout(() => {
+      let n;
+      do { n = Math.floor(Math.random() * answers.length); } while (n === lastAnswer);
+      lastAnswer = n;
+      answer.textContent = answers[n];
+      answer.style.opacity = "1";
+      busy = false;
+    }, 560);
+  }
+  ask.addEventListener("click", shake);
+  ball.addEventListener("click", shake);
+  ball.addEventListener("keydown", e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); shake(); } });
+
+  const motionButton = document.getElementById("motion");
+  async function enableMotion() {
+    try {
+      if (typeof DeviceMotionEvent !== "undefined" &&
+          typeof DeviceMotionEvent.requestPermission === "function") {
+        const permission = await DeviceMotionEvent.requestPermission();
+        if (permission !== "granted") throw new Error("Permission not granted");
+      }
+      if (!("DeviceMotionEvent" in window)) throw new Error("Motion sensor unavailable");
+      window.addEventListener("devicemotion", e => {
+        const a = e.accelerationIncludingGravity;
+        if (!a) return;
+        const strength = Math.abs(a.x || 0) + Math.abs(a.y || 0) + Math.abs(a.z || 0);
+        const now = Date.now();
+        if (strength > 32 && now - lastShake > 1400) {
+          lastShake = now;
+          shake();
+        }
+      });
+      motionButton.textContent = "Shake gesture enabled ✓";
+    } catch (_) {
+      motionButton.textContent = "Shake unavailable — tap to ask";
+    }
+  }
+  motionButton.addEventListener("click", enableMotion);
+})();
+</script>
+</body>
+</html>
